@@ -121,6 +121,15 @@ test('urls required', function () {
   assert.deepStrictEqual(warnings, expect)
 })
 
+test('ignores non-string bugs.url even when it coerces to a valid URL', function () {
+  const email = 'bugs@example.org'
+  const data = { bugs: { url: ['https://example.org/issues'], email } }
+  const warnings = []
+  normalize(data, warning => warnings.push(warning))
+  assert.deepStrictEqual(data.bugs, { email })
+  assert.ok(warnings.includes(warningMessages.nonUrlBugsUrlField))
+})
+
 test('homepage field must start with a protocol.', function () {
   var warnings = []
   function warn (w) {
