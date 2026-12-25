@@ -1,5 +1,6 @@
 const { test } = require('node:test')
 const assert = require('node:assert')
+const normalize = require('../lib/normalize')
 const extractDescription = require('../lib/extract_description.js')
 
 test('returns undefined for falsy input (!d)', function () {
@@ -69,4 +70,35 @@ test('handles description starting immediately after heading', function () {
 Description starts here
 And continues here`
   assert.strictEqual(extractDescription(readme), 'Description starts here And continues here')
+})
+
+test('skip standalone Markdown badges when inferring the description', function () {
+  const badge = '[![CI](build.svg)](https://example.org/ci)'
+  const logo = '![Logo](logo.png)'
+  const description = 'A useful package.'
+  for (const line of [badge, logo, badge + ' ' + badge]) {
+    const data = { readme: '# Title\r\n\r\n' + line + '\r\n\r\n' + description }
+    normalize(data)
+    assert.strictEqual(data.description, description)
+  }
+
+  const onlyBadge = { readme: badge }
+  normalize(onlyBadge)
+  assert.strictEqual(onlyBadge.description, undefined)
+
+  const lines = { readme: '# Title\n\n' + badge + '\n' + logo + '\n\n' + description }
+  normalize(lines)
+  assert.strictEqual(lines.description, description)
+
+  const mixed = { readme: logo + ' ' + description }
+  normalize(mixed)
+  assert.strictEqual(mixed.description, mixed.readme)
+
+  const heading = { readme: badge + '\n\n# Header\n\n' + description }
+  normalize(heading)
+  assert.strictEqual(heading.description, description)
+
+  const explicit = { readme: badge, description }
+  normalize(explicit)
+  assert.strictEqual(explicit.description, description)
 })
