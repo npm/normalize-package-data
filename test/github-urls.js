@@ -52,3 +52,31 @@ test('warns about broken git URL with double .git.git', function () {
     'should warn about broken git URL'
   )
 })
+
+test('normalize GitHub repository URLs without a scheme', function () {
+  const url = 'github.com/hgoebl/mobile-detect.js'
+  for (const repository of [url, { type: 'git', url }]) {
+    const data = { repository }
+    normalize(data)
+    assert.strictEqual(data.repository.url, 'git+https://' + url + '.git')
+    assert.strictEqual(data.homepage, 'https://' + url + '#readme')
+    assert.strictEqual(data.bugs.url, 'https://' + url + '/issues')
+  }
+
+  const tagged = { repository: 'github.com/owner/repo.git#main' }
+  normalize(tagged)
+  assert.strictEqual(tagged.repository.url, 'git+https://github.com/owner/repo.git#main')
+
+  const unchanged = [
+    'example.com/org/repo',
+    'github.com/org/repo/issues',
+    'github.com/org/repo?x=1',
+    'github.com/org/not a repository',
+    './local/path',
+  ]
+  for (const repository of unchanged) {
+    const data = { repository }
+    normalize(data)
+    assert.strictEqual(data.repository.url, repository)
+  }
+})
