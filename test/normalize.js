@@ -495,3 +495,40 @@ test('normalizes shortcut repository format to https', function () {
   normalize(data)
   assert.strictEqual(data.repository.type, 'git', 'type should be git')
 })
+
+test('nested normalization keeps warnings with their own callback', function () {
+  var expected = []
+  normalize({}, function (warning) {
+    expected.push(warning)
+  })
+  var outer = []
+  var inner = []
+  normalize({}, function (warning) {
+    outer.push(warning)
+    if (outer.length === 1) {
+      normalize({}, function (innerWarning) {
+        inner.push(innerWarning)
+      })
+    }
+  })
+  assert.deepStrictEqual(outer, expected)
+  assert.deepStrictEqual(inner, expected)
+})
+
+test('nested private normalization only suppresses its own warnings', function () {
+  var warnings = []
+  normalize({}, function (warning) {
+    warnings.push(warning)
+    if (warnings.length === 1) {
+      normalize({ private: true }, function () {
+        assert.fail('private package warnings should be suppressed')
+      })
+    }
+  })
+  assert.deepStrictEqual(warnings, [
+    warningMessages.missingDescription,
+    warningMessages.missingRepository,
+    warningMessages.missingReadme,
+    warningMessages.missingLicense,
+  ])
+})
